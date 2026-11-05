@@ -5,6 +5,12 @@ import argparse
 import numpy as np
 
 import torch
+try:
+    import torch_npu  # noqa: F401
+    if torch.npu.is_available():
+        from torch_npu.contrib import transfer_to_npu  # noqa: F401
+except ImportError:
+    pass
 import hashlib
 import pypdfium2
 import pandas as pd
@@ -90,7 +96,7 @@ def resize_image(pil_image):
 def display_image_cropped(pil_image, bbox):
     # Display a cropped portion of an image
     cropped_image = pil_image.crop(bbox)
-    st.image(cropped_image, use_column_width=True)
+    st.image(cropped_image, width="stretch")
 
 
 @st.cache_data()
@@ -141,7 +147,7 @@ def run_mode1():
     resize_image(pil_image)
 
     with col1:
-        st.image(pil_image, use_column_width=True)
+        st.image(pil_image, use_container_width=True)
         st.markdown(
             "<h4 style='text-align: center; color: black;'>[Input: Image] </h4>",
             unsafe_allow_html=True,
@@ -150,6 +156,13 @@ def run_mode1():
 
         with col2:
             inferences = [infer_image(processor, pil_image, bbox) for bbox in bbox_list]
+            # 推理首次 cache miss（耗时）会让紧随其后的 st.latex 在首次渲染时丢失。
+            # 按图片 hash 强制 rerun 一次：rerun 时推理已缓存（快），公式稳定渲染。
+            # st.image 在推理之前已渲染，rerun 重渲时同样在推理前，不受影响。
+            _img_hash = get_canvas_hash(pil_image)
+            if st.session_state.get("_rendered_latex") != _img_hash:
+                st.session_state._rendered_latex = _img_hash
+                st.rerun()
             for idx, (bbox, inference) in enumerate(
                 zip(reversed(bbox_list), reversed(inferences))
             ):

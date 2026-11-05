@@ -9,6 +9,12 @@ import unimernet.tasks as tasks
 import os
 import numpy as np
 import torch
+try:
+    import torch_npu  # noqa: F401
+    if torch.npu.is_available():
+        from torch_npu.contrib import transfer_to_npu  # noqa: F401
+except ImportError:
+    pass
 import torch.backends.cudnn as cudnn
 from PIL import Image
 from tabulate import tabulate
@@ -88,7 +94,7 @@ def normalize_text(text):
 
 
 def score_text(predictions, references):
-    bleu = evaluate.load("bleu", keep_in_memory=True, experiment_id=random.randint(1,1e8))
+    bleu = evaluate.load("/workspace/UniMERNet/local_metrics/bleu/bleu.py", keep_in_memory=True, experiment_id=random.randint(1,1e8))
     bleu_results = bleu.compute(predictions=predictions, references=references)
 
     lev_dist = []
