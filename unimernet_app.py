@@ -10,6 +10,7 @@ import pypdfium2
 import pandas as pd
 import streamlit as st
 from PIL import Image
+from packaging.version import Version
 from streamlit_drawable_canvas import st_canvas
 
 import unimernet.tasks as tasks
@@ -55,6 +56,13 @@ def read_markdown(path):
     return data
 
 
+def show_full_width_image(image):
+    if Version(st.__version__) >= Version("1.49.0"):
+        st.image(image, width="stretch")
+    else:
+        st.image(image, use_column_width=True)
+
+
 def open_pdf(pdf_file):
     stream = io.BytesIO(pdf_file.getvalue())
     return pypdfium2.PdfDocument(stream)
@@ -90,7 +98,7 @@ def resize_image(pil_image):
 def display_image_cropped(pil_image, bbox):
     # Display a cropped portion of an image
     cropped_image = pil_image.crop(bbox)
-    st.image(cropped_image, use_column_width=True)
+    show_full_width_image(cropped_image)
 
 
 @st.cache_data()
@@ -141,7 +149,7 @@ def run_mode1():
     resize_image(pil_image)
 
     with col1:
-        st.image(pil_image, use_column_width=True)
+        show_full_width_image(pil_image)
         st.markdown(
             "<h4 style='text-align: center; color: black;'>[Input: Image] </h4>",
             unsafe_allow_html=True,
